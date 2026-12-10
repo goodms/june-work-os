@@ -1,0 +1,46 @@
+name: Build Android test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'android/**'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and sign APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          BT="$SDK/build-tools/35.0.0"
+          JAR="$SDK/platforms/android-35/android.jar"
+          mkdir -p build/classes build/dex build/pack/assets
+          cp index.html build/pack/assets/index.html
+          javac --release 8 -classpath "$JAR" -d build/classes android/MainActivity.java
+          jar cf build/classes.jar -C build/classes .
+          "$BT/d8" --lib "$JAR" --min-api 26 --output build/dex build/classes.jar
+          "$BT/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 -o build/base.apk
+          cp build/dex/classes.dex build/pack/classes.dex
+          (cd build/pack && zip -q -r ../base.apk classes.dex assets)
+          "$BT/zipalign" -f 4 build/base.apk build/aligned.apk
+          keytool -genkeypair -keystore build/test-key.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=JUNE Scan Test"
+          "$BT/apksigner" sign --ks build/test-key.jks --ks-key-alias test --ks-pass pass:android --key-pass pass:android --out build/JUNE-Scan-v0.8-test.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose build/JUNE-Scan-v0.8-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JUNE-Scan-v0.8-test-apk
+          path: build/JUNE-Scan-v0.8-test.apk
+          if-no-files-found: error
