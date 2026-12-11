@@ -39,10 +39,10 @@ jobs:
           (cd build/pack && zip -q -r ../base.apk classes*.dex assets)
           "$BT/zipalign" -f 4 build/base.apk build/aligned.apk
           keytool -genkeypair -keystore build/test-key.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=JUNE Scan Test"
-          "$BT/apksigner" sign --ks build/test-key.jks --ks-key-alias test --ks-pass pass:android --key-pass pass:android --out build/JUNE-Scan-v0.8-test.apk build/aligned.apk
-          "$BT/apksigner" verify --verbose build/JUNE-Scan-v0.8-test.apk
+          "$BT/apksigner" sign --ks build/test-key.jks --ks-key-alias test --ks-pass pass:android --key-pass pass:android --out build/JUNE-Scan-v0.9-test.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose build/JUNE-Scan-v0.9-test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: JUNE-Scan-v0.8-test-apk
-          path: build/JUNE-Scan-v0.8-test.apk
+          name: JUNE-Scan-v0.9-test-apk
+          path: build/JUNE-Scan-v0.9-test.apk
           if-no-files-found: error
